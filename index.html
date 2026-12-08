@@ -919,12 +919,30 @@ function renderMoney(){const tc=$('trip-card'),bc=$('bud-card');if(!tc)return;tc
       tr.asOf?h('small',{class:'muted',text:'Savings as at '+dm(tr.asOf)}):null)}
   if(!bu){$('bud-when').textContent='';bc.append(h('p',{class:'empty',text:loaded.money?'No budget yet.':'Loading…'}));$('bud-src').textContent='';return}
   $('bud-when').textContent=dm(bu.from)+' – '+dm(bu.to);
-  let tb=0,ts=0,known=0;
-  (bu.cats||[]).forEach(c=>{let s=c.s;if(c.n==='Groceries'){const g=sumAmt(shopsBetween(bu.from,bu.to));s=(Number(c.s)||0)+g;if(!g&&c.s==null)s=null}
-    tb+=Number(c.b)||0;if(s!=null){ts+=Number(s)||0;known++}
-    bc.append(h('div',{class:'bud'},h('b',{text:c.n}),h('span',{class:'qty',text:(s==null?'—':rand(s))+' / '+rand(c.b)}),h('div',{class:'prog'},mbar(s||0,Number(c.b)||0))))});
-  bc.append(h('div',{class:'bud tot'},h('b',{text:'Total'}),h('span',{class:'qty',text:rand(ts)+' / '+rand(tb)})));
-  $('bud-src').textContent=(bu.note||'')+(known<(bu.cats||[]).length?' "—" means not in yet: upload the bank statement and Claude fills it in.':'');
+  const cats=(bu.cats||[]).map(c=>{let sp=c.s;if(c.n==='Groceries'){const g=sumAmt(shopsBetween(bu.from,bu.to));sp=(Number(c.s)||0)+g;if(!g&&c.s==null)sp=null}
+    return {n:c.n,who:c.who||'chlo',b:c.b==null?null:Number(c.b)||0,s:sp}});
+  let view='family';try{view=localStorage.getItem('sc-bw')||'family'}catch(e){}
+  bc.append(h('div',{class:'seg',role:'group','aria-label':'Whose budget'},[['family','Family'],['chlo','Chlo'],['steve','Steve']].map(v=>h('button',{type:'button','aria-pressed':v[0]===view?'true':'false',text:v[1],onclick:()=>{try{localStorage.setItem('sc-bw',v[0])}catch(e){}renderMoney()}}))));
+  const row=(name,sp,b,cls)=>h('div',{class:'bud'+(cls?' '+cls:'')},h('b',{text:name}),
+    h('span',{class:'qty',text:(sp==null?'—':rand(sp))+(b==null?'':' / '+rand(b))}),
+    b==null?h('small',{class:'muted',style:'grid-column:1/-1',text:'No budget set yet'}):h('div',{class:'prog'},mbar(sp||0,b)));
+  const tot=l=>{let s=0,b=0,nb=false;l.forEach(c=>{s+=Number(c.s)||0;if(c.b==null)nb=true;else b+=c.b});return {s,b:nb&&!b?null:b,part:nb&&b>0}};
+  let list,missing=cats.some(c=>c.s==null);
+  if(view==='family'){
+    const sh=cats.filter(c=>c.who==='both'),ch=cats.filter(c=>c.who==='chlo'),st=cats.filter(c=>c.who==='steve');
+    sh.forEach(c=>bc.append(row(c.n+' (shared)',c.s,c.b)));
+    const a=tot(ch),z=tot(st),all=tot(cats);
+    if(ch.length)bc.append(row('Chlo',a.s,a.b));
+    if(st.length)bc.append(row('Steve',z.s,z.b));
+    bc.append(row('Family total',all.s,all.part||all.b==null?null:all.b,'tot'));
+    if(all.part)bc.lastChild.lastChild.textContent='Budget only covers Chlo and groceries so far';
+  }else{
+    list=cats.filter(c=>c.who===view||c.who==='both');
+    list.forEach(c=>bc.append(row(c.who==='both'?c.n+' (shared)':c.n,c.s,c.b)));
+    const t=tot(list);bc.append(row('Total',t.s,t.part?null:t.b,'tot'));
+    if(!list.length)bc.append(h('p',{class:'empty',text:'Nothing here yet.'}));
+  }
+  $('bud-src').textContent=(bu.note||'')+(missing?' "—" means not in yet: upload the bank statement and Claude fills it in.':'');
 }
 function renderGroc(){const box=$('groc-card');if(!box)return;box.textContent='';
   const bu=S.money.budget,tgt=Number(bu&&bu.week)||0;if(!tgt&&!loaded.money)return;
