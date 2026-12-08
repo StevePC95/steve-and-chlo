@@ -920,15 +920,22 @@ function renderMoney(){const tc=$('trip-card'),bc=$('bud-card');if(!tc)return;tc
   if(!bu){$('bud-when').textContent='';bc.append(h('p',{class:'empty',text:loaded.money?'No budget yet.':'Loading…'}));$('bud-src').textContent='';return}
   $('bud-when').textContent=dm(bu.from)+' – '+dm(bu.to);
   const cats=(bu.cats||[]).map(c=>{let sp=c.s;if(c.n==='Groceries'){const g=sumAmt(shopsBetween(bu.from,bu.to));sp=(Number(c.s)||0)+g;if(!g&&c.s==null)sp=null}
-    return {n:c.n,who:c.who||'chlo',b:c.b==null?null:Number(c.b)||0,s:sp}});
+    return {n:c.n,who:c.who||'chlo',one:!!c.one,b:c.b==null?null:Number(c.b)||0,s:sp}});
+  const combined=cats.every(c=>c.who==='both');
   let view='family';try{view=localStorage.getItem('sc-bw')||'family'}catch(e){}
-  bc.append(h('div',{class:'seg',role:'group','aria-label':'Whose budget'},[['family','Family'],['chlo','Chlo'],['steve','Steve']].map(v=>h('button',{type:'button','aria-pressed':v[0]===view?'true':'false',text:v[1],onclick:()=>{try{localStorage.setItem('sc-bw',v[0])}catch(e){}renderMoney()}}))));
+  if(!combined)bc.append(h('div',{class:'seg',role:'group','aria-label':'Whose budget'},[['family','Family'],['chlo','Chlo'],['steve','Steve']].map(v=>h('button',{type:'button','aria-pressed':v[0]===view?'true':'false',text:v[1],onclick:()=>{try{localStorage.setItem('sc-bw',v[0])}catch(e){}renderMoney()}}))));
   const row=(name,sp,b,cls)=>h('div',{class:'bud'+(cls?' '+cls:'')},h('b',{text:name}),
     h('span',{class:'qty',text:(sp==null?'—':rand(sp))+(b==null?'':' / '+rand(b))}),
-    b==null?h('small',{class:'muted',style:'grid-column:1/-1',text:'No budget set yet'}):h('div',{class:'prog'},mbar(sp||0,b)));
+    b==null?h('small',{class:'muted',style:'grid-column:1/-1',text:cls==='one'?'One-off, not part of the monthly budget':'No budget set yet'}):h('div',{class:'prog'},mbar(sp||0,b)));
   const tot=l=>{let s=0,b=0,nb=false;l.forEach(c=>{s+=Number(c.s)||0;if(c.b==null)nb=true;else b+=c.b});return {s,b:nb&&!b?null:b,part:nb&&b>0}};
   let list,missing=cats.some(c=>c.s==null);
-  if(view==='family'){
+  if(combined){
+    cats.filter(c=>!c.one).forEach(c=>bc.append(row(c.n,c.s,c.b)));
+    const ones=cats.filter(c=>c.one);ones.forEach(c=>bc.append(row(c.n,c.s,null,'one')));
+    const reg=tot(cats.filter(c=>!c.one)),all=tot(cats);
+    bc.append(row('Total',reg.s,reg.b,'tot'));
+    if(ones.length)bc.append(h('small',{class:'muted',text:'With one-offs: '+rand(all.s)}));
+  }else if(view==='family'){
     const sh=cats.filter(c=>c.who==='both'),ch=cats.filter(c=>c.who==='chlo'),st=cats.filter(c=>c.who==='steve');
     sh.forEach(c=>bc.append(row(c.n+' (shared)',c.s,c.b)));
     const a=tot(ch),z=tot(st),all=tot(cats);
