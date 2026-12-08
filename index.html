@@ -503,6 +503,8 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.45}
   <div class="head"><h2>Budget</h2><span class="eyebrow" id="bud-when"></span></div>
   <div class="card" id="bud-card"></div>
   <p class="muted small" id="bud-src"></p>
+  <div class="head"><h2>Statements</h2><span class="eyebrow">For Claude to enter</span></div>
+  <div class="card" id="up-card"></div>
 </section>
 
 <section data-view="us" hidden>
@@ -619,7 +621,7 @@ function show(){if(!$('gate').hidden)return;let v=(location.hash||'#today').slic
   if(!views.some(x=>x.dataset.view===v))v='today';
   views.forEach(x=>{x.hidden=x.dataset.view!==v});
   const tab=v==='shop'||v==='recipes'?'meals':v==='reset'?'today':v;links.forEach(a=>{if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
-window.addEventListener('hashchange',()=>{show();renderRecipes();if(typeof renderReset==='function')renderReset();window.scrollTo(0,0)});show();
+window.addEventListener('hashchange',()=>{show();if(location.hash==='#money'&&typeof loadUps==='function')loadUps();renderRecipes();if(typeof renderReset==='function')renderReset();window.scrollTo(0,0)});show();
 
 /* ---- who ---- */
 function renderWho(){document.querySelectorAll('.who button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===me?'true':'false'))}
@@ -939,6 +941,27 @@ function renderGroc(){const box=$('groc-card');if(!box)return;box.textContent=''
       h('button',{class:'btn ghost',type:'button',disabled:!miss.length,text:miss.length?'Add the basics to Also need':'Basics are on the list',onclick:()=>{let k=0;miss.forEach(i=>add('extras',{n:i.n,done:false,atMs:Date.now()+(k++),by:me||''}))}}))}
 }
 
+/* ---- Statement uploads (table sc_uploads via sc_upload / sc_uploads_list / sc_upload_del; Claude reads and marks them done) ---- */
+let ups=null,upWho=null,upBusy=false;
+function loadUps(){if(!code)return;rpc('sc_uploads_list',{p_code:code}).then(j=>{ups=j||[];renderUps()}).catch(()=>{})}
+function renderUps(){const box=$('up-card');if(!box)return;box.textContent='';
+  const who=upWho||me||'chlo';
+  const sg=h('div',{class:'seg',role:'group','aria-label':'Whose statement'},['steve','chlo'].map(w=>h('button',{type:'button','aria-pressed':w===who?'true':'false',text:NAME[w],onclick:()=>{upWho=w;renderUps()}})));
+  const fi=h('input',{type:'file',accept:'.xlsx,.xls,.csv,.pdf,.ofx,image/*',style:'display:none',onchange:()=>{const f=fi.files&&fi.files[0];if(!f)return;
+    if(f.size>5e6)return toast('That file is over 5 MB. Export a shorter date range.');
+    upBusy=true;renderUps();const rd=new FileReader();
+    rd.onload=()=>{const b64=String(rd.result).split(',')[1]||'';
+      rpc('sc_upload',{p_code:code,p_who:who,p_name:f.name,p_mime:f.type||'',p_b64:b64}).then(()=>{toast('Uploaded. Tell Claude it is there and it will fill in the budget.');loadUps()})
+        .catch(e=>toast(e&&e.code==='bad_code'?'Enter your shared code again.':e&&e.code==='full'?'Too many waiting uploads. Ask Claude to enter them first.':'That did not upload. Check your signal and try again.'))
+        .then(()=>{upBusy=false;renderUps()})};
+    rd.onerror=()=>{upBusy=false;renderUps();toast('Could not read that file.')};rd.readAsDataURL(f)}});
+  box.append(h('p',{class:'small',style:'margin:0',text:'Export your bank statement (Excel, CSV or PDF) and upload it here. Then tell Claude, and it fills in the budget.'}),
+    h('div',{class:'row',style:'align-items:center'},sg,h('button',{class:'btn',type:'button',disabled:upBusy,text:upBusy?'Uploading…':'Upload a statement',onclick:()=>fi.click()})),fi);
+  if(ups&&ups.length){const ul=h('ul',{class:'list'});ups.forEach(u=>{const done=u.status==='done';
+    ul.append(h('li',null,h('div',{class:'tx'},h('span',{text:u.name}),h('small',{text:(NAME[u.who]||'')+(u.at?' · '+dm(String(u.at).slice(0,10)):'')+(u.note?' · '+u.note:'')})),
+      h('span',{class:'pill '+(done?'ok':'soon'),text:done?'Entered':'Waiting'}),done?null:armBtn('×',()=>rpc('sc_upload_del',{p_code:code,p_id:u.id}).then(loadUps,loadUps))))});box.append(ul)}
+}
+
 /* ---- Us ---- */
 function renderNotes(){
   const box=$('notes');box.textContent='';
@@ -1186,7 +1209,7 @@ function renderTodayReset(){const box=$('today-reset');if(!box)return;box.textCo
     h('span',{class:'small muted',text:'Dinners, shopping and to-dos for the '+weekOf(mon).replace('Week','week')+'. About 10 minutes.'}),
     h('a',{class:'btn',href:'#reset',text:'Plan the week'})))}
 
-function renderAll(){renderWho();renderToday();renderPlan();renderMeals();renderShop();renderTodos();renderChores();renderNotes();renderIdeas();renderCounts();renderCal();renderRecipes();renderRems();renderPush();renderReset();renderTodayReset();renderPhotoCard();renderMoney();renderGroc()}
+function renderAll(){renderWho();renderToday();renderPlan();renderMeals();renderShop();renderTodos();renderChores();renderNotes();renderIdeas();renderCounts();renderCal();renderRecipes();renderRems();renderPush();renderReset();renderTodayReset();renderPhotoCard();renderMoney();renderGroc();renderUps()}
 renderAll();
 
 /* ---- connect ---- */
@@ -1210,7 +1233,7 @@ function showGate(mode,msg){gateMode=mode;gate.hidden=false;nav.hidden=true;view
   $('gate-h').textContent=mode==='setup'?'Choose your shared code':'Enter your shared code';
   $('gate-p').textContent=mode==='setup'?'First time here. Pick a code of at least 6 characters that only the two of you know. Both phones use the same one.':'This app is just for the two of you. Enter the code once and this phone remembers it.';
   $('gate-btn').textContent=mode==='setup'?'Set code':'Unlock';$('gate-msg').textContent=msg||''}
-function unlock(c){code=c;try{localStorage.setItem('sc-code',c)}catch(e){}gate.hidden=true;nav.hidden=false;show();refresh();if(PUSH.ready)pushSync()}
+function unlock(c){code=c;try{localStorage.setItem('sc-code',c)}catch(e){}gate.hidden=true;nav.hidden=false;show();refresh();loadUps();if(PUSH.ready)pushSync()}
 function lockOut(msg){code=null;try{localStorage.removeItem('sc-code')}catch(e){}lastRaw='';KINDS.forEach(k=>{R[k]={}});rebuild();showGate('enter',msg)}
 $('gate-form').addEventListener('submit',e=>{e.preventDefault();const c=$('gate-in').value;if(c.length<6){$('gate-msg').textContent='Use at least 6 characters.';return}
   const b=$('gate-btn');b.disabled=true;$('gate-msg').textContent='';
@@ -1220,7 +1243,7 @@ $('gate-form').addEventListener('submit',e=>{e.preventDefault();const c=$('gate-
   .then(()=>{b.disabled=false})});
 (function(){const b=$('lock');let t;b.addEventListener('click',()=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to lock';t=setTimeout(()=>{b.classList.remove('arm');b.textContent='Lock this phone'},3500);return}clearTimeout(t);b.classList.remove('arm');b.textContent='Lock this phone';lockOut('')})})();
 if(!CFG.supabaseUrl||!CFG.supabaseKey){status('Offline');toast('The app is not connected to its database yet.')}
-else if(code){refresh()}
+else if(code){refresh();loadUps()}
 else{rpc('sc_status').then(j=>showGate(j&&j.setup?'enter':'setup')).catch(()=>showGate('enter','Could not reach the app. Check your signal.'))}
 setInterval(()=>{if(!document.hidden)refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
