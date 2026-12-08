@@ -144,6 +144,17 @@ details ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;color:var(--muted)}
 .ing .in{flex:none;padding:9px 8px;min-height:42px;width:100%}
 @media (max-width:420px){.ing{grid-template-columns:1fr 1fr}}
 
+/* money */
+.big{font:800 1.7rem/1.1 var(--f-d);font-variant-numeric:tabular-nums}
+.big small{font:600 .9rem/1 var(--f-b);color:var(--muted)}
+.bud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.bud b{font-weight:600;font-size:.94rem;overflow-wrap:anywhere}
+.bud .qty{font-size:.86rem}
+.bud .prog{grid-column:1/-1}
+.bud.tot{border-bottom:0}
+.bud.tot b{font-weight:800}
+.prog .bar i.over{background:var(--bad)}
+.prog .bar i.near{background:var(--warn)}
 /* shop */
 .prog{display:flex;align-items:center;gap:12px}
 .prog .bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -190,7 +201,7 @@ details ul{margin:8px 0 0;padding-left:18px;font-size:.9rem;color:var(--muted)}
 
 /* tab bar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav.tabs div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 9px;text-decoration:none;color:var(--muted);font:600 .7rem/1 var(--f-b);position:relative}
 nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs a[aria-current="page"]{color:var(--ink)}
@@ -395,6 +406,7 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.45}
 <section data-view="shop" hidden>
   <div class="sub" role="navigation" aria-label="Meals sections"><a href="#meals">This week</a><a href="#shop" aria-current="page">Shopping</a><a href="#recipes">Recipes</a></div>
   <div class="head"><h2>Shopping</h2><span class="eyebrow" id="shop-from"></span></div>
+  <div class="card" id="groc-card"></div>
   <div class="prog"><div class="bar"><i id="shop-bar"></i></div><span id="shop-count">0 / 0</span></div>
   <div class="card"><div id="shop-list"></div></div>
   <div class="card">
@@ -485,6 +497,14 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.45}
   </div>
 </section>
 
+<section data-view="money" hidden>
+  <div class="head"><h2>Trip fund</h2><span class="eyebrow" id="trip-when"></span></div>
+  <div class="card" id="trip-card"></div>
+  <div class="head"><h2>Budget</h2><span class="eyebrow" id="bud-when"></span></div>
+  <div class="card" id="bud-card"></div>
+  <p class="muted small" id="bud-src"></p>
+</section>
+
 <section data-view="us" hidden>
   <div class="head"><h2>Our photo</h2><span class="eyebrow">This phone only</span></div>
   <div class="card reset-cta" id="photo-card"></div>
@@ -530,6 +550,7 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.45}
   <a href="#calendar"><svg viewBox="0 0 24 24"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>Calendar</a>
   <a href="#meals"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 4-3 7 0 2 1 3 3 3v8"/></svg>Meals</a>
   <a href="#todo"><svg viewBox="0 0 24 24"><path d="m4 7 2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"/></svg>To-do</a>
+  <a href="#money"><svg viewBox="0 0 24 24"><path d="M4 7h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM3 11h18M7 15h3"/></svg>Money</a>
   <a href="#us"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Us</a>
 </div></nav>
 
@@ -545,7 +566,7 @@ const AISLES=['Fruit & Veg','Meat & Deli','Dairy & Eggs','Bakery','Pantry','Froz
 const UNITS=['g','ml','each','tin','jar','pack','bunch','clove','slice','head','sachet','piece'];
 const NAME={steve:'Steve',chlo:'Chlo',both:'Both'};
 const INIT={steve:'S',chlo:'C',both:'S+C'};
-const S={meals:[],plan:{},ticks:{},extras:[],todos:[],chores:[],ideas:[],notes:[],counts:[],events:[],reminders:[],meta:{}};
+const S={meals:[],plan:{},ticks:{},extras:[],todos:[],chores:[],ideas:[],notes:[],counts:[],events:[],reminders:[],meta:{},money:{}};
 let me=null,filter='mine',newWho='both',evWho='both',remWho='both',loaded={};
 try{me=localStorage.getItem('sc-me')}catch(e){}
 if(me!=='steve'&&me!=='chlo')me=null;
@@ -563,7 +584,7 @@ const other=()=>me==='steve'?'chlo':me==='chlo'?'steve':'both';
 let toastT;
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},5000)}
 const CFG=window.SC_CONFIG||{};
-const KINDS=['meals','plan','ticks','extras','todos','chores','ideas','notes','counts','events','reminders','meta'];
+const KINDS=['meals','plan','ticks','extras','todos','chores','ideas','notes','counts','events','reminders','meta','money'];
 let R={},lastRaw='',pending=0,queue=Promise.resolve(),code=null;
 KINDS.forEach(k=>{R[k]={}});
 try{code=localStorage.getItem('sc-code')}catch(e){}
@@ -572,7 +593,7 @@ function rpc(fn,args){
     .then(r=>r.json().catch(()=>null).then(j=>{if(!r.ok){const e=new Error((j&&j.message)||'failed');e.code=(j&&j.message)||'';throw e}return j}));
 }
 function rebuild(){
-  KINDS.forEach(k=>{if(k==='plan'||k==='ticks'||k==='meta'){const o={};Object.keys(R[k]).forEach(id=>{o[id]=Object.assign({},R[k][id],{_id:id})});S[k]=o}
+  KINDS.forEach(k=>{if(k==='plan'||k==='ticks'||k==='meta'||k==='money'){const o={};Object.keys(R[k]).forEach(id=>{o[id]=Object.assign({},R[k][id],{_id:id})});S[k]=o}
     else S[k==='counts'?'counts':k]=Object.keys(R[k]).map(id=>Object.assign({},R[k][id],{_id:id}))});
 }
 function fail(e){if(e&&e.code==='bad_code'){lockOut('That code no longer works. Enter the current one.');return}
@@ -874,6 +895,50 @@ function renderChores(){
 }
 $('chore-form').addEventListener('submit',e=>{e.preventDefault();const v=$('c-text').value.trim();if(!v)return;$('c-text').value='';add('chores',{t:v,every:Number($('c-every').value)||7,lastMs:0,lastBy:'',atMs:Date.now()})});
 
+/* ---- Money (budget, trip fund, weekly groceries). Kind 'money': ids trip, budget, basics, and g-… grocery shops {d, amt, where, src} ---- */
+const rand=n=>'R'+Math.round(Number(n)||0).toLocaleString('en-ZA').replace(/,/g,' ');
+function monday(ds){const d=new Date((ds||today())+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+const shops=()=>Object.values(S.money).filter(x=>x._id.slice(0,2)==='g-'&&x.d);
+function shopsBetween(a,b){return shops().filter(x=>x.d>=a&&x.d<=b)}
+const sumAmt=l=>l.reduce((t,x)=>t+(Number(x.amt)||0),0);
+const dm=ds=>{try{return new Date(ds+'T12:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}catch(e){return ds}};
+function mbar(v,max,save){const i=h('i');const p=max?Math.min(100,v/max*100):0;i.style.width=p+'%';if(!save&&max&&v>max)i.className='over';else if(!save&&max&&v>max*.85)i.className='near';return h('div',{class:'bar'},i)}
+function renderMoney(){const tc=$('trip-card'),bc=$('bud-card');if(!tc)return;tc.textContent='';bc.textContent='';
+  const tr=S.money.trip,bu=S.money.budget;
+  if(!tr)tc.append(h('p',{class:'empty',text:loaded.money?'No trip saved yet. Ask Claude to add it.':'Loading…'}));
+  else{const share=Number(tr.share)||0,saved=Number(tr.saved)||0,mo=Number(tr.monthly)||0,d=daysTo(tr.date);
+    const months=Math.max(0,(new Date(tr.date+'T12:00:00').getFullYear()-new Date().getFullYear())*12+new Date(tr.date+'T12:00:00').getMonth()-new Date().getMonth());
+    const start=tr.start&&tr.start>today()?tr.start:null;const left=start?Math.max(0,(new Date(tr.date+'T12:00:00').getFullYear()-new Date(start+'T12:00:00').getFullYear())*12+new Date(tr.date+'T12:00:00').getMonth()-new Date(start+'T12:00:00').getMonth()+1):months;
+    const before=saved+mo*left;
+    $('trip-when').textContent=d>0?d+' days to go':'Trip time';
+    tc.append(h('span',{class:'eyebrow',text:(tr.t||'Trip')+' · '+new Date(tr.date+'T12:00:00').toLocaleDateString('en-ZA',{month:'long',year:'numeric'})}),h('div',{class:'big'},rand(saved),' ',h('small',{text:'of '+rand(share)+' share'})),
+      h('div',{class:'prog'},mbar(saved,share,true),h('span',{text:share?Math.min(100,Math.round(saved/share*100))+'%':''})),
+      h('p',{class:'small',style:'margin:0',text:'Saving '+rand(mo)+' a month'+(start?' from '+dm(start):'')+'. By the trip: about '+rand(before)+', so '+rand(Math.max(0,before-share))+' left after your share.'}),
+      tr.asOf?h('small',{class:'muted',text:'Savings as at '+dm(tr.asOf)}):null)}
+  if(!bu){$('bud-when').textContent='';bc.append(h('p',{class:'empty',text:loaded.money?'No budget yet.':'Loading…'}));$('bud-src').textContent='';return}
+  $('bud-when').textContent=dm(bu.from)+' – '+dm(bu.to);
+  let tb=0,ts=0,known=0;
+  (bu.cats||[]).forEach(c=>{let s=c.s;if(c.n==='Groceries'){const g=sumAmt(shopsBetween(bu.from,bu.to));s=(Number(c.s)||0)+g;if(!g&&c.s==null)s=null}
+    tb+=Number(c.b)||0;if(s!=null){ts+=Number(s)||0;known++}
+    bc.append(h('div',{class:'bud'},h('b',{text:c.n}),h('span',{class:'qty',text:(s==null?'—':rand(s))+' / '+rand(c.b)}),h('div',{class:'prog'},mbar(s||0,Number(c.b)||0))))});
+  bc.append(h('div',{class:'bud tot'},h('b',{text:'Total'}),h('span',{class:'qty',text:rand(ts)+' / '+rand(tb)})));
+  $('bud-src').textContent=(bu.note||'')+(known<(bu.cats||[]).length?' "—" means not in yet: upload the bank statement and Claude fills it in.':'');
+}
+function renderGroc(){const box=$('groc-card');if(!box)return;box.textContent='';
+  const bu=S.money.budget,tgt=Number(bu&&bu.week)||0;if(!tgt&&!loaded.money)return;
+  const mon=monday(),list=shopsBetween(mon,addDays(mon,6)).sort((a,b)=>a.d.localeCompare(b.d)),sp=sumAmt(list);
+  box.append(h('div',{class:'head',style:'margin:0'},h('span',{class:'eyebrow',text:'Groceries this week'}),h('span',{class:'eyebrow',text:tgt?rand(Math.max(0,tgt-sp))+' left':''})),
+    h('div',{class:'big'},rand(sp),' ',h('small',{text:tgt?'of '+rand(tgt):''})),h('div',{class:'prog'},mbar(sp,tgt)));
+  if(list.length){const ul=h('ul',{class:'list'});list.forEach(x=>ul.append(h('li',null,h('div',{class:'tx'},h('span',{text:x.where||'Shop'}),h('small',{text:nice(x.d)})),h('span',{class:'qty',text:rand(x.amt)}),armBtn('×',()=>del('money',x._id)))));box.append(ul)}
+  const amt=h('input',{class:'in sm',type:'number',min:'1',step:'0.01',placeholder:'R',required:true,'aria-label':'Amount in rand',style:'flex:1 1 90px'});
+  const wh=h('select',{class:'in sm','aria-label':'Where',style:'flex:1 1 110px'},['Sixty60','Woolies','PnP','Other'].map(o=>h('option',{text:o})));
+  box.append(h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=Number(amt.value);if(!(v>0))return;amt.value='';put('money','g-'+newId(),{d:today(),amt:Math.round(v*100)/100,where:wh.value,src:'app',by:me||''})}},amt,wh,h('button',{class:'btn',type:'submit',text:'Add a shop'})));
+  const bs=S.money.basics;if(bs&&bs.items&&bs.items.length){const have=new Set(S.extras.map(x=>String(x.n).toLowerCase()));const miss=bs.items.filter(i=>!have.has(String(i.n).toLowerCase()));
+    box.append(h('details',null,h('summary',{text:'Our weekly basics · about '+rand(sumAmt(bs.items.map(i=>({amt:i.p}))))}),
+      h('ul',null,bs.items.map(i=>h('li',{text:i.n+' · '+rand(i.p)}))),bs.tip?h('p',{class:'muted small',text:bs.tip}):null),
+      h('button',{class:'btn ghost',type:'button',disabled:!miss.length,text:miss.length?'Add the basics to Also need':'Basics are on the list',onclick:()=>{let k=0;miss.forEach(i=>add('extras',{n:i.n,done:false,atMs:Date.now()+(k++),by:me||''}))}}))}
+}
+
 /* ---- Us ---- */
 function renderNotes(){
   const box=$('notes');box.textContent='';
@@ -1121,7 +1186,7 @@ function renderTodayReset(){const box=$('today-reset');if(!box)return;box.textCo
     h('span',{class:'small muted',text:'Dinners, shopping and to-dos for the '+weekOf(mon).replace('Week','week')+'. About 10 minutes.'}),
     h('a',{class:'btn',href:'#reset',text:'Plan the week'})))}
 
-function renderAll(){renderWho();renderToday();renderPlan();renderMeals();renderShop();renderTodos();renderChores();renderNotes();renderIdeas();renderCounts();renderCal();renderRecipes();renderRems();renderPush();renderReset();renderTodayReset();renderPhotoCard()}
+function renderAll(){renderWho();renderToday();renderPlan();renderMeals();renderShop();renderTodos();renderChores();renderNotes();renderIdeas();renderCounts();renderCal();renderRecipes();renderRems();renderPush();renderReset();renderTodayReset();renderPhotoCard();renderMoney();renderGroc()}
 renderAll();
 
 /* ---- connect ---- */
